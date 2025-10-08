@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JSON Data Display Portal</title>
+  <style>
+    body {
+      font-family: "Poppins", sans-serif;
+      background: #f5f7fa;
+      margin: 0;
+      padding: 0;
+      color: #222;
+    }
+
+    header {
+      background: #007bff;
+      color: white;
+      padding: 1rem;
+      text-align: center;
+    }
+
+    h2 {
+      color: #007bff;
+      text-align: center;
+      margin-top: 1.5rem;
+    }
+
+    table {
+      width: 90%;
+      margin: 20px auto;
+      border-collapse: collapse;
+      background: #fff;
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    }
+
+    th, td {
+      padding: 12px;
+      text-align: left;
+      border-bottom: 1px solid #ddd;
+    }
+
+    th {
+      background: #007bff;
+      color: white;
+    }
+
+    tr:hover {
+      background: #f1f5ff;
+    }
+
+    .pagination {
+      text-align: center;
+      margin: 20px;
+    }
+
+    .pagination button {
+      background: #007bff;
+      color: white;
+      border: none;
+      padding: 8px 12px;
+      margin: 0 5px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    .pagination button:hover {
+      background: #0056b3;
+    }
+
+    .form-section {
+      background: #fff;
+      width: 90%;
+      margin: 30px auto;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+
+    select, input {
+      padding: 10px;
+      margin: 5px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      width: 200px;
+    }
+
+    canvas {
+      border: 1px solid #007bff;
+      border-radius: 6px;
+      margin-left: 10px;
+    }
+
+    button.verify-btn {
+      background: #007bff;
+      color: white;
+      padding: 8px 12px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Dynamic Data Display Portal</h1>
+  </header>
+
+  <main>
+    <!-- EVENTS TABLE -->
+    <h2>📅 Upcoming Events</h2>
+    <table id="eventTable">
+      <thead>
+        <tr>
+          <th>Event ID</th>
+          <th>Name</th>
+          <th>Date</th>
+          <th>Venue</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+
+    <!-- STUDENT PROFILES -->
+    <h2>👩‍🎓 Student Profiles</h2>
+    <table id="studentTable">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Name</th>
+          <th>Course</th>
+          <th>Country</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+
+    <div class="pagination" id="pagination"></div>
+
+    <!-- INTERMEDIATE: Dependent Dropdowns -->
+    <section class="form-section">
+      <h2>🌍 Country & State Selection</h2>
+      <label>Country:</label>
+      <select id="countrySelect">
+        <option value="">Select Country</option>
+      </select>
+
+      <label>State:</label>
+      <select id="stateSelect">
+        <option value="">Select State</option>
+      </select>
+    </section>
+
+    <!-- ADVANCED: CAPTCHA -->
+    <section class="form-section">
+      <h2>🔐 CAPTCHA Verification</h2>
+      <div>
+        <canvas id="captchaCanvas" width="150" height="50"></canvas>
+        <input type="text" id="captchaInput" placeholder="Enter CAPTCHA">
+        <button class="verify-btn" id="verifyBtn">Verify</button>
+      </div>
+      <p id="captchaMsg"></p>
+    </section>
+  </main>
+
+  <script>
+    // -------------------------
+    // JSON DATA (mock dataset)
+    // -------------------------
+    const eventJSON = `[
+      {"id":1,"name":"Orientation Day","date":"2025-10-10","venue":"Auditorium"},
+      {"id":2,"name":"TechFest 2025","date":"2025-11-05","venue":"Innovation Hall"},
+      {"id":3,"name":"Cultural Night","date":"2025-12-15","venue":"Main Ground"}
+    ]`;
+
+    const studentJSON = `[
+      {"id":101,"name":"Gargi Patel","course":"CSE","country":"India"},
+      {"id":102,"name":"Neha Sharma","course":"ECE","country":"India"},
+      {"id":103,"name":"Aarav Mehta","course":"IT","country":"India"},
+      {"id":104,"name":"John Smith","course":"AI","country":"USA"},
+      {"id":105,"name":"Sara Khan","course":"DS","country":"India"},
+      {"id":106,"name":"Emma Brown","course":"CSE","country":"UK"}
+    ]`;
+
+    // -------------------------
+    // PARSE JSON DATA
+    // -------------------------
+    const events = JSON.parse(eventJSON);
+    const students = JSON.parse(studentJSON);
+
+    // -------------------------
+    // DISPLAY EVENTS
+    // -------------------------
+    function displayEvents() {
+      const tbody = document.querySelector("#eventTable tbody");
+      events.forEach(event => {
+        const row = `<tr>
+          <td>${event.id}</td>
+          <td>${event.name}</td>
+          <td>${event.date}</td>
+          <td>${event.venue}</td>
+        </tr>`;
+        tbody.innerHTML += row;
+      });
+    }
+
+    // -------------------------
+    // PAGINATED STUDENT DISPLAY
+    // -------------------------
+    const studentsPerPage = 3;
+    let currentPage = 1;
+
+    function displayStudents(page = 1) {
+      const tbody = document.querySelector("#studentTable tbody");
+      tbody.innerHTML = "";
+      const start = (page - 1) * studentsPerPage;
+      const end = start + studentsPerPage;
+      const paginated = students.slice(start, end);
+
+      paginated.forEach(std => {
+        const row = `<tr>
+          <td>${std.id}</td>
+          <td>${std.name}</td>
+          <td>${std.course}</td>
+          <td>${std.country}</td>
+        </tr>`;
+        tbody.innerHTML += row;
+      });
+
+      renderPagination();
+    }
+
+    function renderPagination() {
+      const totalPages = Math.ceil(students.length / studentsPerPage);
+      const paginationDiv = document.getElementById("pagination");
+      paginationDiv.innerHTML = "";
+
+      for (let i = 1; i <= totalPages; i++) {
+        const btn = document.createElement("button");
+        btn.textContent = i;
+        if (i === currentPage) btn.style.background = "#0056b3";
+        btn.addEventListener("click", () => {
+          currentPage = i;
+          displayStudents(currentPage);
+        });
+        paginationDiv.appendChild(btn);
+      }
+    }
+
+    // -------------------------
+    // DEPENDENT DROPDOWNS
+    // -------------------------
+    const countryState = {
+      "India": ["Gujarat", "Maharashtra", "Delhi"],
+      "USA": ["California", "Texas", "New York"],
+      "UK": ["England", "Scotland", "Wales"]
+    };
+
+    const countrySelect = document.getElementById("countrySelect");
+    const stateSelect = document.getElementById("stateSelect");
+
+    for (let country in countryState) {
+      const opt = document.createElement("option");
+      opt.value = country;
+      opt.textContent = country;
+      countrySelect.appendChild(opt);
+    }
+
+    countrySelect.addEventListener("change", function () {
+      stateSelect.innerHTML = '<option value="">Select State</option>';
+      const states = countryState[this.value];
+      if (states) {
+        states.forEach(state => {
+          const opt = document.createElement("option");
+          opt.value = state;
+          opt.textContent = state;
+          stateSelect.appendChild(opt);
+        });
+      }
+    });
+
+    // -------------------------
+    // CUSTOM CAPTCHA USING CANVAS
+    // -------------------------
+    const canvas = document.getElementById("captchaCanvas");
+    const ctx = canvas.getContext("2d");
+    const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+    let captchaText = "";
+
+    function generateCaptcha() {
+      captchaText = "";
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.font = "28px Verdana";
+      for (let i = 0; i < 5; i++) {
+        const char = chars[Math.floor(Math.random() * chars.length)];
+        captchaText += char;
+        ctx.fillStyle = `hsl(${Math.random() * 360}, 100%, 40%)`;
+        ctx.fillText(char, 20 + i * 25, 35);
+      }
+    }
+
+    document.getElementById("verifyBtn").addEventListener("click", () => {
+      const input = document.getElementById("captchaInput").value.toUpperCase();
+      const msg = document.getElementById("captchaMsg");
+      if (input === captchaText) {
+        msg.textContent = "✅ Verified successfully!";
+        msg.style.color = "green";
+      } else {
+        msg.textContent = "❌ Incorrect CAPTCHA. Try again!";
+        msg.style.color = "red";
+        generateCaptcha();
+      }
+    });
+
+    // -------------------------
+    // INITIAL LOAD
+    // -------------------------
+    window.onload = () => {
+      displayEvents();
+      displayStudents();
+      generateCaptcha();
+    };
+  </script>
+</body>
+</html>
